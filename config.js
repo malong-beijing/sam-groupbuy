@@ -8,7 +8,7 @@
 (function (global) {
   'use strict';
 
-  const ENV_ID = 'htyunkaifai-d1gx3gwv639ded757';
+  const ENV_ID = 'inland-woodpecker-d8dil1f68c05f8';
   const API_BASE = `https://${ENV_ID}.api.tcloudbasegateway.com`;
 
   const DEVICE_KEY = 'sam_device_id_v1';
