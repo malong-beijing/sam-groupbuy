@@ -1,4 +1,5 @@
 .DS_Store
-cloudbase/
+cloudbase/*
+!cloudbase/migrations/
 schema.sql
 部署说明.md
