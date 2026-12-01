@@ -1,0 +1,1877 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>山姆顺路带货 · 管理后台</title>
+  <style>
+    :root {
+      --primary: #0052A3;
+      --primary-dark: #003D7A;
+      --primary-light: #E8F2FC;
+      --accent: #E65100;
+      --accent-bg: #FFF3E0;
+      --success: #16A34A;
+      --success-bg: #DCFCE7;
+      --danger: #DC2626;
+      --danger-bg: #FEE2E2;
+      --bg: #F1F5F9;
+      --card: #FFFFFF;
+      --text: #0F172A;
+      --muted: #64748B;
+      --border: #E2E8F0;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      font-size: 14px;
+      padding-bottom: 40px;
+    }
+    .container {
+      max-width: 820px;
+      margin: 0 auto;
+      padding: 12px;
+    }
+
+    /* 登录遮罩 */
+    .login-screen {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: linear-gradient(135deg, #0F172A 0%, #003D7A 100%);
+    }
+    .login-card {
+      width: 100%;
+      max-width: 360px;
+      background: #fff;
+      border-radius: 16px;
+      padding: 24px 20px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
+    }
+
+    /* 顶部总开关卡片 */
+    .master-card {
+      background: linear-gradient(135deg, #0F172A 0%, #1E3A5F 100%);
+      color: #fff;
+      border-radius: 14px;
+      padding: 14px 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 4px 14px rgba(15, 23, 42, 0.14);
+    }
+    .master-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .status-dot {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 99px;
+    }
+    .dot-open { background: #22C55E; color: #fff; }
+    .dot-closed { background: #EF4444; color: #fff; }
+
+    .master-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    /* 按钮 */
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 8px 13px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      font-family: inherit;
+    }
+    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-light { background: rgba(255,255,255,0.16); color: #fff; border: 1px solid rgba(255,255,255,0.28); }
+    .btn-outline { background: #fff; color: var(--primary); border: 1px solid var(--primary); }
+    .btn-ghost { background: #F1F5F9; color: var(--text); }
+    .btn-sm { padding: 5px 10px; font-size: 12px; }
+
+    /* Tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      background: #fff;
+      padding: 6px;
+      border-radius: 12px;
+      margin-bottom: 12px;
+      border: 1px solid var(--border);
+    }
+    .tab-btn {
+      border: none;
+      background: transparent;
+      padding: 9px 4px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      text-align: center;
+    }
+    .tab-btn.active {
+      background: var(--primary);
+      color: #fff;
+    }
+
+    /* 通用卡片 */
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+      border: 1px solid var(--border);
+    }
+    .card-title {
+      font-size: 15px;
+      font-weight: 800;
+      margin: 0 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* 汇总数字网格 */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .stat-box {
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      text-align: center;
+    }
+    .stat-label { font-size: 11px; color: var(--muted); }
+    .stat-val { font-size: 17px; font-weight: 800; margin-top: 3px; }
+    .text-green { color: var(--success); }
+    .text-red { color: var(--danger); }
+    .text-blue { color: var(--primary); }
+    .text-orange { color: var(--accent); }
+
+    /* 推车视图 */
+    .pick-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 11px 8px;
+      border-bottom: 1px solid #F1F5F9;
+      cursor: pointer;
+      border-radius: 8px;
+    }
+    .pick-row.picked {
+      background: #F0FDF4;
+      opacity: 0.72;
+    }
+    .pick-row.picked .pick-name {
+      text-decoration: line-through;
+      color: var(--muted);
+    }
+    .pick-check {
+      width: 22px;
+      height: 22px;
+      accent-color: var(--success);
+      margin-top: 2px;
+      flex-shrink: 0;
+    }
+    .pick-name { font-weight: 700; font-size: 14px; }
+    .pick-buyers { font-size: 12px; color: var(--muted); margin-top: 3px; line-height: 1.4; }
+
+    /* 算账订单卡片 */
+    .order-item {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+      background: #fff;
+    }
+    .order-item.settled { border-left: 4px solid var(--success); }
+    .order-item.unsettled { border-left: 4px solid var(--accent); }
+    .pill-row { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+    .pill {
+      padding: 5px 12px;
+      border-radius: 99px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+    }
+    .pill.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    /* 表单 */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    @media (max-width: 520px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .stats-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .form-group { margin-bottom: 10px; }
+    .form-label { display: block; font-size: 12px; font-weight: 700; margin-bottom: 4px; color: var(--text); }
+    .form-input, .form-select, .form-textarea {
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 14px;
+      font-family: inherit;
+      background: #F8FAFC;
+      outline: none;
+    }
+    .form-input:focus, .form-select:focus, .form-textarea:focus {
+      border-color: var(--primary);
+      background: #fff;
+    }
+
+    /* 档位快捷按钮 */
+    .tier-pills {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .tier-pill {
+      border: 1px solid var(--border);
+      background: #F8FAFC;
+      border-radius: 8px;
+      padding: 7px 4px;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+      cursor: pointer;
+    }
+    .tier-pill.active {
+      background: var(--primary-light);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    /* 商品列表 */
+    .prod-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid #F1F5F9;
+    }
+    .prod-thumb {
+      width: 58px;
+      height: 58px;
+      border-radius: 8px;
+      background: #F1F5F9;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .prod-thumb img { width: 100%; height: 100%; object-fit: cover; }
+
+    /* 弹窗 */
+    .mask {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+    .mask.show { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 500px;
+      max-height: 90vh;
+      background: #fff;
+      border-radius: 14px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .modal-head {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+      font-weight: 800;
+      font-size: 15px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-body { padding: 14px 16px; overflow-y: auto; flex: 1; }
+    .modal-foot { padding: 12px 16px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 8px; }
+
+    .toast {
+      position: fixed;
+      top: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.92);
+      color: #fff;
+      padding: 9px 16px;
+      border-radius: 99px;
+      font-size: 13px;
+      z-index: 100;
+      display: none;
+    }
+    .toast.show { display: block; }
+    .empty { text-align: center; padding: 30px 14px; color: var(--muted); font-size: 13px; }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <!-- 登录页 -->
+  <div class="login-screen" id="loginScreen">
+    <div class="login-card">
+      <h2 style="margin:0 0 6px;font-size:19px;">🔐 山姆带货 · 管理后台</h2>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:16px;">输入管理口令进入（初始默认口令：<code>sam2026</code>，进入后请在系统设置修改）</div>
+      <div class="form-group">
+        <input class="form-input" id="loginPwdInput" type="password" placeholder="请输入管理口令" />
+      </div>
+      <button class="btn btn-primary" id="loginBtn" type="button" style="width:100%;padding:11px;">进入后台</button>
+      <div id="loginErr" style="color:var(--danger);font-size:12px;margin-top:8px;"></div>
+    </div>
+  </div>
+
+  <!-- 主后台 -->
+  <div class="container hidden" id="adminApp">
+    <!-- 顶部接单总开关卡片 -->
+    <div class="master-card">
+      <div class="master-top">
+        <div>
+          <div style="font-size:12px;opacity:0.78;">当前管理批次</div>
+          <div style="display:flex;align-items:center;gap:8px;margin-top:4px;flex-wrap:wrap;">
+            <select id="batchSelect" class="form-select" style="width:auto;max-width:260px;background:rgba(255,255,255,0.14);color:#fff;border-color:rgba(255,255,255,0.3);font-weight:700;padding:5px 8px;"></select>
+            <span id="masterStatusPill" class="status-dot dot-closed">已截单</span>
+          </div>
+          <div id="masterDeadlineText" style="font-size:12px;opacity:0.85;margin-top:6px;"></div>
+        </div>
+        <button id="toggleStatusBtn" class="btn btn-danger" type="button" style="padding:10px 16px;font-size:14px;">立即截单</button>
+      </div>
+      <div class="master-actions">
+        <button class="btn btn-light btn-sm" id="openNewBatchBtn" type="button">➕ 开启新一轮</button>
+        <button class="btn btn-light btn-sm" id="exportExcelBtn" type="button">📊 导出带图Excel</button>
+        <button class="btn btn-light btn-sm" id="printOrdersBtn" type="button">🖨️ 一键打印清单</button>
+        <button class="btn btn-light btn-sm" id="copyOrderLinkBtn" type="button">🔗 复制朋友下单链接</button>
+        <button class="btn btn-light btn-sm" id="refreshAllBtn" type="button">🔄 刷新数据</button>
+        <button class="btn btn-light btn-sm" id="logoutBtn" type="button">退出</button>
+      </div>
+    </div>
+
+    <!-- 功能 Tab -->
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="cart" type="button">🛒 推车拿货</button>
+      <button class="tab-btn" data-tab="settle" type="button">💰 按人算账</button>
+      <button class="tab-btn" data-tab="products" type="button">📦 商品管理</button>
+      <button class="tab-btn" data-tab="settings" type="button">⚙️ 批次设置</button>
+    </div>
+
+    <!-- Tab 1: 超市推车视图 -->
+    <section id="tab-cart">
+      <div class="card">
+        <div class="card-title">
+          <span>🛒 按商品聚合采购清单</span>
+          <span id="pickProgress" style="font-size:12px;color:var(--primary);font-weight:700;"></span>
+        </div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:8px;">
+          在山姆拿一件勾一件，勾选状态实时存入云端，刷新不丢。
+          <label style="margin-left:8px;cursor:pointer;">
+            <input type="checkbox" id="onlyPaidPickCheck" /> 只看「已收款」订单
+          </label>
+        </div>
+        <div id="pickListWrap"></div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span>✨ 朋友许愿备注汇总</span></div>
+        <div id="wishListWrap"></div>
+      </div>
+    </section>
+
+    <!-- Tab 2: 按人头算账视图 -->
+    <section id="tab-settle" class="hidden">
+      <div class="stats-grid" id="settleStats"></div>
+      <div class="pill-row" id="settleFilters" style="align-items:center;">
+        <button class="pill active" data-filter="all" type="button">全部订单</button>
+        <button class="pill" data-filter="unpaid" type="button">待确认收款</button>
+        <button class="pill" data-filter="paid" type="button">已收款</button>
+        <button class="btn btn-outline btn-sm" id="settleExportExcelBtn" type="button" style="margin-left:auto;">📊 导出带图Excel</button>
+        <button class="btn btn-primary btn-sm" id="settlePrintBtn" type="button">🖨️ 一键打印</button>
+      </div>
+      <div id="settleListWrap"></div>
+    </section>
+
+    <!-- Tab 3: 商品管理 & 批量导入 -->
+    <section id="tab-products" class="hidden">
+      <div class="card">
+        <div class="card-title">
+          <span>📦 商品库（原价 + 跑腿费档位）</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" id="addProdBtn" type="button">➕ 新增商品</button>
+            <button class="btn btn-outline btn-sm" id="dlCsvTplBtn" type="button">⬇️ CSV模板</button>
+            <label class="btn btn-ghost btn-sm" style="cursor:pointer;">
+              ⬆️ 批量导入CSV
+              <input type="file" id="csvImportInput" accept=".csv,text/csv" style="display:none;" />
+            </label>
+          </div>
+        </div>
+        <div id="prodListWrap"></div>
+      </div>
+    </section>
+
+    <!-- Tab 4: 批次与系统设置 -->
+    <section id="tab-settings" class="hidden">
+      <div class="card">
+        <div class="card-title"><span>🗓️ 当前批次公告与自动截单时间</span></div>
+        <div class="form-group">
+          <label class="form-label">批次名称</label>
+          <input class="form-input" id="cfgBatchTitle" type="text" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">顶部公告（朋友端醒目展示）</label>
+          <textarea class="form-textarea" id="cfgBatchNotice" rows="2"></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">定时自动截单时间（选填，到点自动锁单防忘记）</label>
+          <input class="form-input" id="cfgBatchDeadline" type="datetime-local" />
+        </div>
+        <button class="btn btn-primary" id="saveBatchBtn" type="button">保存当前批次设置</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>💳 收款码、价格展示与默认跑腿费档位</span></div>
+        <div class="form-group">
+          <label class="form-label">小店标题</label>
+          <input class="form-input" id="cfgShopTitle" type="text" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">朋友端价格展示方式</label>
+          <select class="form-select" id="cfgPriceMode">
+            <option value="split">明码标价（显示山姆原价 + 跑腿费明细）</option>
+            <option value="combined">含费一口价（直接显示总价，后台分开统计）</option>
+          </select>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">小件默认跑腿费（元）</label>
+            <input class="form-input" id="cfgFeeSmall" type="number" step="0.5" min="0" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">中件默认跑腿费（元）</label>
+            <input class="form-input" id="cfgFeeMedium" type="number" step="0.5" min="0" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">大件/重物默认跑腿费（元）</label>
+            <input class="form-input" id="cfgFeeLarge" type="number" step="0.5" min="0" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">微信收款码（朋友下单后直接长按付款）</label>
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:8px;">
+            <label class="btn btn-outline btn-sm" style="cursor:pointer;">
+              📷 手机相册选收款码（自动压缩）
+              <input type="file" id="qrFileInput" accept="image/*" style="display:none;" />
+            </label>
+            <button class="btn btn-ghost btn-sm" id="clearQrBtn" type="button">清空收款码</button>
+          </div>
+          <input class="form-input" id="cfgPayQr" type="text" placeholder="也可直接粘贴收款码图片链接" />
+          <div id="qrPreview" style="margin-top:8px;"></div>
+        </div>
+        <button class="btn btn-primary" id="saveConfigBtn" type="button">保存系统设置</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title"><span>🔑 修改管理口令</span></div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">新管理口令（至少 4 位）</label>
+            <input class="form-input" id="newPwdInput" type="password" placeholder="输入新口令" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">再次确认</label>
+            <input class="form-input" id="newPwdConfirm" type="password" placeholder="再次输入新口令" />
+          </div>
+        </div>
+        <button class="btn btn-danger" id="changePwdBtn" type="button">更新管理口令</button>
+      </div>
+    </section>
+  </div>
+
+  <!-- 新增/编辑商品弹窗 -->
+  <div class="mask" id="prodModalMask">
+    <div class="modal">
+      <div class="modal-head">
+        <span id="prodModalTitle">新增商品</span>
+        <button class="btn btn-ghost btn-sm" type="button" data-close="prodModalMask">×</button>
+      </div>
+      <div class="modal-body">
+        <input type="hidden" id="pmId" />
+        <div class="form-group">
+          <label class="form-label">商品名称 *</label>
+          <input class="form-input" id="pmName" type="text" placeholder="如：Member's Mark 原味瑞士卷" />
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">分类 *</label>
+            <input class="form-input" id="pmCat" type="text" list="catDatalist" placeholder="烘焙 / 零食 / 饮料 / 日化" />
+            <datalist id="catDatalist">
+              <option value="烘焙"></option>
+              <option value="零食"></option>
+              <option value="酒水饮料"></option>
+              <option value="生鲜冷链"></option>
+              <option value="日化百货"></option>
+            </datalist>
+          </div>
+          <div class="form-group">
+            <label class="form-label">规格型号</label>
+            <input class="form-input" id="pmSpec" type="text" placeholder="如：16片/盒 1.2kg" />
+          </div>
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">山姆原价（元）*</label>
+            <input class="form-input" id="pmCost" type="number" step="0.01" min="0" placeholder="59.80" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">排序值（越小越靠前）</label>
+            <input class="form-input" id="pmSort" type="number" value="10" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">跑腿费档位（按物品大小一键选，或自定义）</label>
+          <div class="tier-pills" id="pmTierPills">
+            <div class="tier-pill" data-tier="small">小件<br><span id="lblTierSmall">+¥3</span></div>
+            <div class="tier-pill" data-tier="medium">中件<br><span id="lblTierMedium">+¥5</span></div>
+            <div class="tier-pill" data-tier="large">大件<br><span id="lblTierLarge">+¥10</span></div>
+            <div class="tier-pill" data-tier="custom">自定义<br><span>手填</span></div>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;margin-top:8px;">
+            <span style="font-size:12px;color:var(--muted);white-space:nowrap;">本品跑腿费：¥</span>
+            <input class="form-input" id="pmFee" type="number" step="0.5" min="0" style="max-width:120px;" />
+            <span id="pmFinalPreview" style="font-size:13px;font-weight:800;color:var(--danger);"></span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">运输/属性标签（逗号分隔，如：冷链, 易碎, 重物, 热销）</label>
+          <input class="form-input" id="pmTags" type="text" placeholder="例如：冷链, 热销" />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">商品图片（手机拍照/选图自动压缩，或填图片链接）</label>
+          <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;">
+            <label class="btn btn-outline btn-sm" style="cursor:pointer;">
+              📷 拍照 / 选图
+              <input type="file" id="pmImgFile" accept="image/*" style="display:none;" />
+            </label>
+            <button class="btn btn-ghost btn-sm" id="pmClearImgBtn" type="button">清空图片</button>
+          </div>
+          <input class="form-input" id="pmImgUrl" type="text" placeholder="也可粘贴商品图片 URL" />
+          <div id="pmImgPreview" style="margin-top:6px;"></div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" type="button" data-close="prodModalMask">取消</button>
+        <button class="btn btn-primary" id="saveProdBtn" type="button">保存商品</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 开启新一轮批次弹窗 -->
+  <div class="mask" id="newBatchMask">
+    <div class="modal">
+      <div class="modal-head">
+        <span>➕ 开启新一轮采购批次</span>
+        <button class="btn btn-ghost btn-sm" type="button" data-close="newBatchMask">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="form-label">批次名称 *</label>
+          <input class="form-input" id="nbTitle" type="text" placeholder="如：12月6日周六回老家带货" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">顶部公告</label>
+          <textarea class="form-textarea" id="nbNotice" rows="2" placeholder="如：周五晚8点截单，仅带标品，下单后长按收款码按总额转账"></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label">定时自动截单时间（选填）</label>
+          <input class="form-input" id="nbDeadline" type="datetime-local" />
+        </div>
+        <label style="font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px;">
+          <input type="checkbox" id="nbClosePrev" checked /> 同时自动关闭之前的未截单批次
+        </label>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost" type="button" data-close="newBatchMask">取消</button>
+        <button class="btn btn-success" id="createBatchBtn" type="button">立即开启接单</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="./config.js"></script>
+  <script>
+    (function () {
+      const {
+        db, fmtMoney, roundMoney, isBatchOpen, fmtDateTime, toDatetimeLocalValue,
+        escapeHtml, sha256Hex, compressImageToDataUrl, copyText, TIER_LABELS,
+      } = window.SAM;
+
+      const AUTH_KEY = 'sam_admin_authed_v1';
+      const $ = (id) => document.getElementById(id);
+
+      const state = {
+        config: null,
+        batches: [],
+        currentBatchId: null,
+        products: [],
+        orders: [],
+        settleFilter: 'all',
+        pmTier: 'small',
+      };
+
+      function showToast(msg, ms = 2400) {
+        const el = $('toast');
+        el.textContent = msg;
+        el.classList.add('show');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.classList.remove('show'), ms);
+      }
+
+      function currentBatch() {
+        return state.batches.find((b) => b.id === state.currentBatchId) || state.batches[0] || null;
+      }
+
+      function feeTiers() {
+        const t = (state.config && state.config.fee_tiers) || {};
+        return {
+          small: Number(t.small ?? 3),
+          medium: Number(t.medium ?? 5),
+          large: Number(t.large ?? 10),
+        };
+      }
+
+      async function loadConfig() {
+        const rows = await db.get('sam_config', 'id=eq.1&select=*');
+        state.config = (Array.isArray(rows) && rows[0]) || {
+          id: 1,
+          shop_title: '北京山姆顺路带货',
+          admin_password_hash: '',
+          pay_qr_image: '',
+          price_display_mode: 'split',
+          fee_tiers: { small: 3, medium: 5, large: 10 },
+        };
+      }
+
+      async function loadAllData() {
+        const [_, batches, products] = await Promise.all([
+          loadConfig(),
+          db.get('sam_batches', 'order=id.desc&select=*'),
+          db.get('sam_products', 'order=sort_order.asc,id.asc&select=*'),
+        ]);
+        state.batches = Array.isArray(batches) ? batches : [];
+        state.products = Array.isArray(products) ? products : [];
+        if (!state.currentBatchId || !state.batches.some((b) => b.id === state.currentBatchId)) {
+          state.currentBatchId = state.batches[0] ? state.batches[0].id : null;
+        }
+        await loadOrdersForBatch();
+        renderAll();
+      }
+
+      async function loadOrdersForBatch() {
+        if (!state.currentBatchId) {
+          state.orders = [];
+          return;
+        }
+        const rows = await db.get('sam_orders', `batch_id=eq.${state.currentBatchId}&order=id.desc&select=*`);
+        state.orders = Array.isArray(rows) ? rows : [];
+      }
+
+      function renderMasterBar() {
+        const b = currentBatch();
+        $('batchSelect').innerHTML = state.batches.length
+          ? state.batches.map((x) => `<option value="${x.id}" ${x.id === state.currentBatchId ? 'selected' : ''}>#${x.id} ${escapeHtml(x.title)}</option>`).join('')
+          : `<option value="">暂无批次</option>`;
+
+        const open = isBatchOpen(b);
+        const pill = $('masterStatusPill');
+        const toggleBtn = $('toggleStatusBtn');
+        if (!b) {
+          pill.className = 'status-dot dot-closed';
+          pill.textContent = '暂无批次';
+          toggleBtn.disabled = true;
+          $('masterDeadlineText').textContent = '请先点「开启新一轮」创建批次';
+        } else {
+          toggleBtn.disabled = false;
+          pill.className = `status-dot ${open ? 'dot-open' : 'dot-closed'}`;
+          pill.textContent = open ? '🟢 接单中' : '🔴 已截单';
+          toggleBtn.className = `btn ${open ? 'btn-danger' : 'btn-success'}`;
+          toggleBtn.textContent = open ? '🔒 立即截单' : '🔓 恢复接单';
+          $('masterDeadlineText').textContent = b.deadline_at
+            ? `定时自动截单：${fmtDateTime(b.deadline_at)}${Date.now() > new Date(b.deadline_at).getTime() ? '（已到点自动锁单）' : ''}`
+            : '未设置定时截单（手动点右侧按钮开关）';
+        }
+      }
+
+      function renderCartView() {
+        const b = currentBatch();
+        const pickedMap = (b && b.picked_map && typeof b.picked_map === 'object') ? b.picked_map : {};
+        const onlyPaid = $('onlyPaidPickCheck').checked;
+        const orders = onlyPaid ? state.orders.filter((o) => o.is_settled) : state.orders;
+
+        const agg = new Map();
+        const wishes = [];
+
+        for (const o of orders) {
+          if (o.wish_note && o.wish_note.trim()) {
+            wishes.push({ buyer: o.buyer_name, note: o.wish_note.trim(), paid: o.is_settled });
+          }
+          for (const it of (o.items || [])) {
+            const pQty = it.purchased_qty !== undefined ? Number(it.purchased_qty) : Number(it.qty);
+            if (pQty <= 0) continue;
+            const key = String(it.product_id || it.name);
+            if (!agg.has(key)) {
+              agg.set(key, {
+                key,
+                name: it.name,
+                spec: it.spec || '',
+                totalQty: 0,
+                buyers: [],
+              });
+            }
+            const entry = agg.get(key);
+            entry.totalQty += pQty;
+            entry.buyers.push(`${o.buyer_name}×${pQty}`);
+          }
+        }
+
+        const list = Array.from(agg.values());
+        let pickedCount = 0;
+        for (const item of list) {
+          if (pickedMap[item.key]) pickedCount++;
+        }
+        $('pickProgress').textContent = list.length ? `已拿 ${pickedCount} / ${list.length} 种` : '';
+
+        if (!list.length) {
+          $('pickListWrap').innerHTML = `<div class="empty">${onlyPaid ? '暂无已收款订单的商品' : '本轮暂无采购商品'}</div>`;
+        } else {
+          $('pickListWrap').innerHTML = list
+            .map((item) => {
+              const checked = !!pickedMap[item.key];
+              return `
+                <label class="pick-row ${checked ? 'picked' : ''}">
+                  <input class="pick-check" type="checkbox" data-pick-key="${escapeHtml(item.key)}" ${checked ? 'checked' : ''} />
+                  <div style="flex:1;min-width:0;">
+                    <div class="pick-name">${escapeHtml(item.name)} <span style="color:var(--danger);font-size:15px;">× ${item.totalQty}</span></div>
+                    ${item.spec ? `<div style="font-size:11px;color:var(--muted);">${escapeHtml(item.spec)}</div>` : ''}
+                    <div class="pick-buyers">${escapeHtml(item.buyers.join('、'))}</div>
+                  </div>
+                </label>
+              `;
+            })
+            .join('');
+        }
+
+        if (!wishes.length) {
+          $('wishListWrap').innerHTML = `<div class="empty">暂无许愿备注</div>`;
+        } else {
+          $('wishListWrap').innerHTML = wishes
+            .map((w) => `<div style="padding:8px 0;border-bottom:1px solid #F1F5F9;font-size:13px;">
+              <b>${escapeHtml(w.buyer)}</b>${w.paid ? ' <span style="color:var(--success);font-size:11px;">[主单已付]</span>' : ''}：${escapeHtml(w.note)}
+            </div>`)
+            .join('');
+        }
+      }
+
+      function renderSettleView() {
+        let sumGoods = 0;
+        let sumFee = 0;
+        let sumPaid = 0;
+        let sumUnpaid = 0;
+        let sumRefund = 0;
+
+        for (const o of state.orders) {
+          sumGoods = roundMoney(sumGoods + Number(o.goods_total || 0));
+          sumFee = roundMoney(sumFee + Number(o.fee_total || 0));
+          sumRefund = roundMoney(sumRefund + Number(o.refund_amount || 0));
+          if (o.is_settled) {
+            sumPaid = roundMoney(sumPaid + Number(o.total_amount || 0));
+          } else {
+            sumUnpaid = roundMoney(sumUnpaid + Number(o.total_amount || 0));
+          }
+        }
+
+        $('settleStats').innerHTML = `
+          <div class="stat-box"><div class="stat-label">本轮订单数</div><div class="stat-val text-blue">${state.orders.length} 单</div></div>
+          <div class="stat-box"><div class="stat-label">总货款(成本)</div><div class="stat-val">¥${fmtMoney(sumGoods)}</div></div>
+          <div class="stat-box"><div class="stat-label">总跑腿费(油费)</div><div class="stat-val text-orange">¥${fmtMoney(sumFee)}</div></div>
+          <div class="stat-box"><div class="stat-label">已确认收款</div><div class="stat-val text-green">¥${fmtMoney(sumPaid)}</div></div>
+          <div class="stat-box"><div class="stat-label">待收款</div><div class="stat-val text-red">¥${fmtMoney(sumUnpaid)}</div></div>
+          <div class="stat-box"><div class="stat-label">缺货应退</div><div class="stat-val">${sumRefund > 0 ? '¥' + fmtMoney(sumRefund) : '¥0.00'}</div></div>
+        `;
+
+        const filtered = state.orders.filter((o) => {
+          if (state.settleFilter === 'paid') return o.is_settled;
+          if (state.settleFilter === 'unpaid') return !o.is_settled;
+          return true;
+        });
+
+        if (!filtered.length) {
+          $('settleListWrap').innerHTML = `<div class="empty">当前筛选下没有订单</div>`;
+          return;
+        }
+
+        $('settleListWrap').innerHTML = filtered
+          .map((o) => {
+            const items = Array.isArray(o.items) ? o.items : [];
+            const itemRows = items
+              .map((it, idx) => {
+                const pQty = it.purchased_qty !== undefined ? Number(it.purchased_qty) : Number(it.qty);
+                const unit = roundMoney(Number(it.cost_price) + Number(it.service_fee));
+                const short = pQty < Number(it.qty);
+                return `
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;padding:5px 0;border-bottom:1px solid #F1F5F9;font-size:13px;">
+                    <div style="flex:1;min-width:0;">
+                      <div>${escapeHtml(it.name)} <span style="color:var(--muted);font-size:11px;">(原¥${fmtMoney(it.cost_price)}+跑¥${fmtMoney(it.service_fee)})</span></div>
+                      <div style="font-size:11px;color:${short ? 'var(--danger)' : 'var(--muted)'};">
+                        下单 ${it.qty} 件 · 实买 <b>${pQty}</b> 件${short ? `（缺 ${it.qty - pQty} 件，退 ¥${fmtMoney((it.qty - pQty) * unit)}）` : ''}
+                      </div>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:4px;">
+                      <button class="btn btn-ghost btn-sm" type="button" data-short-order="${o.id}" data-item-idx="${idx}" data-delta="-1" ${pQty <= 0 ? 'disabled' : ''}>缺货-1</button>
+                      ${short ? `<button class="btn btn-ghost btn-sm" type="button" data-short-order="${o.id}" data-item-idx="${idx}" data-delta="1">+1</button>` : ''}
+                    </div>
+                  </div>
+                `;
+              })
+              .join('');
+
+            return `
+              <div class="order-item ${o.is_settled ? 'settled' : 'unsettled'}">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+                  <div>
+                    <b style="font-size:15px;">${escapeHtml(o.buyer_name)}</b>
+                    ${o.buyer_phone ? `<span style="font-size:12px;color:var(--muted);">(${escapeHtml(o.buyer_phone)})</span>` : ''}
+                    <span style="font-size:11px;color:var(--muted);margin-left:4px;">#${o.id} · ${escapeHtml(fmtDateTime(o.created_at))}</span>
+                  </div>
+                  <button class="btn btn-sm ${o.is_settled ? 'btn-success' : 'btn-danger'}" type="button" data-toggle-paid="${o.id}">
+                    ${o.is_settled ? '✅ 已收款' : '⏳ 标为已收款'}
+                  </button>
+                </div>
+                ${itemRows}
+                ${o.wish_note ? `<div style="margin-top:6px;padding:6px 8px;background:#FFFBEB;border-radius:6px;font-size:12px;color:#92400E;">✨ 许愿备注（另算）：${escapeHtml(o.wish_note)}</div>` : ''}
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-top:10px;padding-top:8px;border-top:1px dashed var(--border);">
+                  <div style="font-size:13px;">
+                    锁定总额：<b style="color:var(--danger);font-size:16px;">¥${fmtMoney(o.total_amount)}</b>
+                    <span style="font-size:11px;color:var(--muted);">（货 ¥${fmtMoney(o.goods_total)} + 跑 ¥${fmtMoney(o.fee_total)}）</span>
+                    ${Number(o.refund_amount) > 0 ? `<div style="color:var(--danger);font-weight:700;font-size:12px;">需退缺货款：¥${fmtMoney(o.refund_amount)}</div>` : ''}
+                  </div>
+                  <div style="display:flex;gap:6px;">
+                    <button class="btn btn-outline btn-sm" type="button" data-copy-bill="${o.id}">📋 复制对账单</button>
+                    <button class="btn btn-ghost btn-sm" type="button" data-del-order="${o.id}">删单</button>
+                  </div>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      function renderProductsView() {
+        if (!state.products.length) {
+          $('prodListWrap').innerHTML = `<div class="empty">还没有商品，点右上角「新增商品」或「批量导入CSV」添加</div>`;
+          return;
+        }
+        $('prodListWrap').innerHTML = state.products
+          .map((p) => {
+            const total = roundMoney(Number(p.cost_price) + Number(p.service_fee));
+            const tier = TIER_LABELS[p.fee_tier] || '自定义';
+            const thumb = p.image_url ? `<img src="${escapeHtml(p.image_url)}" />` : `<span>无图</span>`;
+            return `
+              <div class="prod-row" style="${p.is_active ? '' : 'opacity:0.5;'}">
+                <div class="prod-thumb">${thumb}</div>
+                <div style="flex:1;min-width:0;">
+                  <div style="font-weight:700;font-size:14px;">
+                    ${escapeHtml(p.name)}
+                    <span style="font-size:11px;color:var(--muted);font-weight:400;">[${escapeHtml(p.category)}]</span>
+                  </div>
+                  <div style="font-size:12px;color:var(--muted);margin-top:2px;">
+                    ${escapeHtml(p.spec || '无规格')} · 原价 ¥${fmtMoney(p.cost_price)} + ${tier}跑腿 ¥${fmtMoney(p.service_fee)} = <b style="color:var(--danger);">¥${fmtMoney(total)}</b>
+                  </div>
+                </div>
+                <div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:flex-end;">
+                  <button class="btn btn-sm ${p.is_active ? 'btn-success' : 'btn-ghost'}" type="button" data-toggle-prod="${p.id}">
+                    ${p.is_active ? '在售' : '已下架'}
+                  </button>
+                  <button class="btn btn-outline btn-sm" type="button" data-edit-prod="${p.id}">编辑</button>
+                  <button class="btn btn-ghost btn-sm" type="button" data-del-prod="${p.id}">删</button>
+                </div>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      function renderSettingsView() {
+        const b = currentBatch();
+        $('cfgBatchTitle').value = b ? b.title : '';
+        $('cfgBatchNotice').value = b ? (b.notice || '') : '';
+        $('cfgBatchDeadline').value = b && b.deadline_at ? toDatetimeLocalValue(b.deadline_at) : '';
+
+        const c = state.config || {};
+        const t = feeTiers();
+        $('cfgShopTitle').value = c.shop_title || '';
+        $('cfgPriceMode').value = c.price_display_mode || 'split';
+        $('cfgFeeSmall').value = t.small;
+        $('cfgFeeMedium').value = t.medium;
+        $('cfgFeeLarge').value = t.large;
+        $('cfgPayQr').value = c.pay_qr_image || '';
+        $('qrPreview').innerHTML = c.pay_qr_image
+          ? `<img src="${escapeHtml(c.pay_qr_image)}" style="max-width:150px;border-radius:8px;border:1px solid var(--border);" />`
+          : `<span style="font-size:12px;color:var(--muted);">暂未上传收款码</span>`;
+      }
+
+      function renderAll() {
+        renderMasterBar();
+        renderCartView();
+        renderSettleView();
+        renderProductsView();
+        renderSettingsView();
+      }
+
+      // 商品弹窗辅助
+      function updateProdFinalPreview() {
+        const cost = Number($('pmCost').value || 0);
+        const fee = Number($('pmFee').value || 0);
+        $('pmFinalPreview').textContent = `总价 ¥${fmtMoney(cost + fee)}`;
+      }
+
+      function selectTier(tier, overwriteFee = true) {
+        state.pmTier = tier;
+        const t = feeTiers();
+        $('lblTierSmall').textContent = `+¥${t.small}`;
+        $('lblTierMedium').textContent = `+¥${t.medium}`;
+        $('lblTierLarge').textContent = `+¥${t.large}`;
+        document.querySelectorAll('#pmTierPills .tier-pill').forEach((el) => {
+          el.classList.toggle('active', el.dataset.tier === tier);
+        });
+        if (overwriteFee && tier !== 'custom') {
+          $('pmFee').value = t[tier];
+        }
+        updateProdFinalPreview();
+      }
+
+      function openProdModal(prod = null) {
+        $('prodModalTitle').textContent = prod ? '编辑商品' : '新增商品';
+        $('pmId').value = prod ? prod.id : '';
+        $('pmName').value = prod ? prod.name : '';
+        $('pmCat').value = prod ? prod.category : '烘焙';
+        $('pmSpec').value = prod ? (prod.spec || '') : '';
+        $('pmCost').value = prod ? prod.cost_price : '';
+        $('pmSort').value = prod ? prod.sort_order : 10;
+        $('pmTags').value = prod && Array.isArray(prod.tags) ? prod.tags.join(', ') : '';
+        $('pmImgUrl').value = prod ? (prod.image_url || '') : '';
+        $('pmImgPreview').innerHTML = prod && prod.image_url
+          ? `<img src="${escapeHtml(prod.image_url)}" style="max-width:100px;border-radius:8px;border:1px solid var(--border);" />`
+          : '';
+        if (prod) {
+          $('pmFee').value = prod.service_fee;
+          selectTier(prod.fee_tier || 'custom', false);
+        } else {
+          selectTier('small', true);
+        }
+        $('prodModalMask').classList.add('show');
+      }
+
+      // CSV 简易解析（支持引号和逗号）
+      function parseCsv(text) {
+        const rows = [];
+        let cur = '';
+        let row = [];
+        let inQuotes = false;
+        const clean = text.replace(/^\uFEFF/, '');
+        for (let i = 0; i < clean.length; i++) {
+          const ch = clean[i];
+          if (inQuotes) {
+            if (ch === '"' && clean[i + 1] === '"') {
+              cur += '"';
+              i++;
+            } else if (ch === '"') {
+              inQuotes = false;
+            } else {
+              cur += ch;
+            }
+          } else if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === ',') {
+            row.push(cur.trim());
+            cur = '';
+          } else if (ch === '\n' || ch === '\r') {
+            if (ch === '\r' && clean[i + 1] === '\n') i++;
+            row.push(cur.trim());
+            if (row.some((cell) => cell !== '')) rows.push(row);
+            row = [];
+            cur = '';
+          } else {
+            cur += ch;
+          }
+        }
+        if (cur !== '' || row.length) {
+          row.push(cur.trim());
+          if (row.some((cell) => cell !== '')) rows.push(row);
+        }
+        return rows;
+      }
+
+      // 登录逻辑
+      async function tryLogin() {
+        const pwd = $('loginPwdInput').value;
+        if (!pwd) return;
+        $('loginBtn').disabled = true;
+        $('loginErr').textContent = '';
+        try {
+          await loadConfig();
+          const hash = await sha256Hex(pwd);
+          if (hash !== state.config.admin_password_hash) {
+            $('loginErr').textContent = '口令错误，请重试';
+            return;
+          }
+          sessionStorage.setItem(AUTH_KEY, hash);
+          $('loginScreen').classList.add('hidden');
+          $('adminApp').classList.remove('hidden');
+          await loadAllData();
+        } catch (err) {
+          $('loginErr').textContent = `连接失败：${err.message}`;
+        } finally {
+          $('loginBtn').disabled = false;
+        }
+      }
+
+      async function boot() {
+        const savedHash = sessionStorage.getItem(AUTH_KEY);
+        if (savedHash) {
+          try {
+            await loadConfig();
+            if (savedHash === state.config.admin_password_hash) {
+              $('loginScreen').classList.add('hidden');
+              $('adminApp').classList.remove('hidden');
+              await loadAllData();
+              return;
+            }
+          } catch (_) {
+            // 落回登录界面
+          }
+        }
+        $('loginPwdInput').focus();
+      }
+
+      // 事件监听
+      $('loginBtn').addEventListener('click', tryLogin);
+      $('loginPwdInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') tryLogin();
+      });
+
+      $('logoutBtn').addEventListener('click', () => {
+        sessionStorage.removeItem(AUTH_KEY);
+        location.reload();
+      });
+
+      $('refreshAllBtn').addEventListener('click', async () => {
+        await loadAllData();
+        showToast('数据已刷新');
+      });
+
+      $('copyOrderLinkBtn').addEventListener('click', async () => {
+        const url = new URL('./index.html', location.href).href;
+        await copyText(url);
+        showToast('已复制朋友下单链接，可直接发微信群');
+      });
+
+      $('batchSelect').addEventListener('change', async (e) => {
+        state.currentBatchId = Number(e.target.value);
+        await loadOrdersForBatch();
+        renderAll();
+      });
+
+      // 接单总开关
+      $('toggleStatusBtn').addEventListener('click', async () => {
+        const b = currentBatch();
+        if (!b) return;
+        const currentlyOpen = isBatchOpen(b);
+        const nextStatus = currentlyOpen ? 'closed' : 'open';
+        const patch = { status: nextStatus };
+        // 如果之前因为 deadline_at 过期导致自动截单，恢复接单时清空过期时间
+        if (nextStatus === 'open' && b.deadline_at && Date.now() > new Date(b.deadline_at).getTime()) {
+          patch.deadline_at = null;
+        }
+        try {
+          const rows = await db.patch('sam_batches', `id=eq.${b.id}`, patch);
+          if (rows && rows[0]) {
+            const idx = state.batches.findIndex((x) => x.id === b.id);
+            if (idx >= 0) state.batches[idx] = rows[0];
+          }
+          renderAll();
+          showToast(nextStatus === 'closed' ? '🔒 已立即截单，朋友端已锁死' : '🔓 已恢复接单');
+        } catch (err) {
+          showToast(`切换失败：${err.message}`);
+        }
+      });
+
+      // Tab 切换
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const t = btn.dataset.tab;
+          document.querySelectorAll('.tab-btn').forEach((x) => x.classList.toggle('active', x === btn));
+          ['cart', 'settle', 'products', 'settings'].forEach((name) => {
+            $(`tab-${name}`).classList.toggle('hidden', name !== t);
+          });
+        });
+      });
+
+      // 推车拿货勾选持久化
+      $('onlyPaidPickCheck').addEventListener('change', renderCartView);
+      $('pickListWrap').addEventListener('change', async (e) => {
+        const chk = e.target.closest('.pick-check');
+        if (!chk) return;
+        const b = currentBatch();
+        if (!b) return;
+        const nextMap = Object.assign({}, b.picked_map || {}, { [chk.dataset.pickKey]: chk.checked });
+        b.picked_map = nextMap;
+        renderCartView();
+        try {
+          await db.patch('sam_batches', `id=eq.${b.id}`, { picked_map: nextMap }, false);
+        } catch (err) {
+          showToast(`保存勾选失败：${err.message}`);
+        }
+      });
+
+      // 算账筛选与操作
+      $('settleFilters').addEventListener('click', (e) => {
+        const pill = e.target.closest('.pill');
+        if (!pill) return;
+        state.settleFilter = pill.dataset.filter;
+        document.querySelectorAll('#settleFilters .pill').forEach((x) => x.classList.toggle('active', x === pill));
+        renderSettleView();
+      });
+
+      $('settleListWrap').addEventListener('click', async (e) => {
+        const paidBtn = e.target.closest('[data-toggle-paid]');
+        if (paidBtn) {
+          const id = Number(paidBtn.dataset.togglePaid);
+          const o = state.orders.find((x) => x.id === id);
+          if (!o) return;
+          try {
+            const next = !o.is_settled;
+            await db.patch('sam_orders', `id=eq.${id}`, { is_settled: next }, false);
+            o.is_settled = next;
+            renderSettleView();
+            renderCartView();
+            showToast(next ? `已标记 ${o.buyer_name} 为已收款` : '已改回待收款');
+          } catch (err) {
+            showToast(`操作失败：${err.message}`);
+          }
+          return;
+        }
+
+        const shortBtn = e.target.closest('[data-short-order]');
+        if (shortBtn) {
+          const id = Number(shortBtn.dataset.shortOrder);
+          const idx = Number(shortBtn.dataset.itemIdx);
+          const delta = Number(shortBtn.dataset.delta);
+          const o = state.orders.find((x) => x.id === id);
+          if (!o || !o.items || !o.items[idx]) return;
+          const items = JSON.parse(JSON.stringify(o.items));
+          const it = items[idx];
+          const cur = it.purchased_qty !== undefined ? Number(it.purchased_qty) : Number(it.qty);
+          const next = Math.max(0, Math.min(Number(it.qty), cur + delta));
+          it.purchased_qty = next;
+
+          let refund = 0;
+          for (const x of items) {
+            const pq = x.purchased_qty !== undefined ? Number(x.purchased_qty) : Number(x.qty);
+            const missing = Math.max(0, Number(x.qty) - pq);
+            if (missing > 0) {
+              refund = roundMoney(refund + missing * (Number(x.cost_price) + Number(x.service_fee)));
+            }
+          }
+          try {
+            await db.patch('sam_orders', `id=eq.${id}`, { items, refund_amount: refund }, false);
+            o.items = items;
+            o.refund_amount = refund;
+            renderSettleView();
+            renderCartView();
+            showToast(refund > 0 ? `已更新缺货，应退 ¥${fmtMoney(refund)}` : '已恢复全量买齐');
+          } catch (err) {
+            showToast(`更新失败：${err.message}`);
+          }
+          return;
+        }
+
+        const copyBtn = e.target.closest('[data-copy-bill]');
+        if (copyBtn) {
+          const o = state.orders.find((x) => x.id === Number(copyBtn.dataset.copyBill));
+          if (!o) return;
+          const b = currentBatch();
+          const lines = [
+            `【${b ? b.title : '山姆带货'}】对账单`,
+            `朋友：${o.buyer_name}（订单 #${o.id}）`,
+            ...(o.items || []).map((it) => {
+              const pq = it.purchased_qty !== undefined ? Number(it.purchased_qty) : Number(it.qty);
+              const sub = roundMoney((Number(it.cost_price) + Number(it.service_fee)) * Number(it.qty));
+              return `- ${it.name} × ${it.qty}${pq < it.qty ? `（缺货，实买${pq}）` : ''}：¥${fmtMoney(sub)}`;
+            }),
+            `锁定总额：¥${fmtMoney(o.total_amount)}（商品 ¥${fmtMoney(o.goods_total)} + 跑腿费 ¥${fmtMoney(o.fee_total)}）`,
+          ];
+          if (Number(o.refund_amount) > 0) lines.push(`缺货应退：¥${fmtMoney(o.refund_amount)}`);
+          if (o.wish_note) lines.push(`许愿备注（另算）：${o.wish_note}`);
+          lines.push(`收款状态：${o.is_settled ? '已收款' : '待收款'}`);
+          await copyText(lines.join('\n'));
+          showToast('已复制对账单，可直接发微信');
+          return;
+        }
+
+        const delBtn = e.target.closest('[data-del-order]');
+        if (delBtn) {
+          const id = Number(delBtn.dataset.delOrder);
+          const o = state.orders.find((x) => x.id === id);
+          if (!o || !confirm(`确定删除 ${o.buyer_name} 的订单 #${id} 吗？删除后不可恢复。`)) return;
+          try {
+            await db.del('sam_orders', `id=eq.${id}`);
+            state.orders = state.orders.filter((x) => x.id !== id);
+            renderSettleView();
+            renderCartView();
+            showToast('订单已删除');
+          } catch (err) {
+            showToast(`删除失败：${err.message}`);
+          }
+        }
+      });
+
+      // 商品管理操作
+      $('addProdBtn').addEventListener('click', () => openProdModal(null));
+      $('pmTierPills').addEventListener('click', (e) => {
+        const pill = e.target.closest('.tier-pill');
+        if (!pill) return;
+        selectTier(pill.dataset.tier, true);
+      });
+      $('pmCost').addEventListener('input', updateProdFinalPreview);
+      $('pmFee').addEventListener('input', () => {
+        const t = feeTiers();
+        const val = Number($('pmFee').value);
+        if (state.pmTier !== 'custom' && val !== t[state.pmTier]) {
+          selectTier('custom', false);
+        }
+        updateProdFinalPreview();
+      });
+
+      $('pmImgFile').addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          const dataUrl = await compressImageToDataUrl(file, 640, 0.72);
+          $('pmImgUrl').value = dataUrl;
+          $('pmImgPreview').innerHTML = `<img src="${dataUrl}" style="max-width:100px;border-radius:8px;border:1px solid var(--border);" />`;
+          showToast('图片已压缩就绪');
+        } catch (err) {
+          showToast(err.message);
+        }
+        e.target.value = '';
+      });
+
+      $('pmClearImgBtn').addEventListener('click', () => {
+        $('pmImgUrl').value = '';
+        $('pmImgPreview').innerHTML = '';
+      });
+
+      $('saveProdBtn').addEventListener('click', async () => {
+        const id = $('pmId').value;
+        const name = $('pmName').value.trim();
+        const category = $('pmCat').value.trim() || '其他';
+        const cost = Number($('pmCost').value);
+        const fee = Number($('pmFee').value || 0);
+        if (!name || !Number.isFinite(cost) || cost < 0) {
+          showToast('请填写商品名称和有效的山姆原价');
+          return;
+        }
+        const tags = $('pmTags').value
+          .split(/[,，\s]+/)
+          .map((s) => s.trim())
+          .filter(Boolean);
+
+        const payload = {
+          name,
+          category,
+          spec: $('pmSpec').value.trim(),
+          cost_price: roundMoney(cost),
+          fee_tier: state.pmTier,
+          service_fee: roundMoney(fee),
+          image_url: $('pmImgUrl').value.trim(),
+          tags,
+          sort_order: Number($('pmSort').value || 10),
+        };
+
+        $('saveProdBtn').disabled = true;
+        try {
+          if (id) {
+            await db.patch('sam_products', `id=eq.${id}`, payload, false);
+            showToast('商品已更新');
+          } else {
+            await db.post('sam_products', payload, false);
+            showToast('商品已上架');
+          }
+          $('prodModalMask').classList.remove('show');
+          await loadAllData();
+        } catch (err) {
+          showToast(`保存失败：${err.message}`);
+        } finally {
+          $('saveProdBtn').disabled = false;
+        }
+      });
+
+      $('prodListWrap').addEventListener('click', async (e) => {
+        const toggleBtn = e.target.closest('[data-toggle-prod]');
+        if (toggleBtn) {
+          const p = state.products.find((x) => x.id === Number(toggleBtn.dataset.toggleProd));
+          if (!p) return;
+          try {
+            await db.patch('sam_products', `id=eq.${p.id}`, { is_active: !p.is_active }, false);
+            p.is_active = !p.is_active;
+            renderProductsView();
+            showToast(p.is_active ? '已上架' : '已下架');
+          } catch (err) {
+            showToast(`切换失败：${err.message}`);
+          }
+          return;
+        }
+        const editBtn = e.target.closest('[data-edit-prod]');
+        if (editBtn) {
+          const p = state.products.find((x) => x.id === Number(editBtn.dataset.editProd));
+          if (p) openProdModal(p);
+          return;
+        }
+        const delBtn = e.target.closest('[data-del-prod]');
+        if (delBtn) {
+          const p = state.products.find((x) => x.id === Number(delBtn.dataset.delProd));
+          if (!p || !confirm(`确定删除商品「${p.name}」吗？（不会影响历史订单快照）`)) return;
+          try {
+            await db.del('sam_products', `id=eq.${p.id}`);
+            state.products = state.products.filter((x) => x.id !== p.id);
+            renderProductsView();
+            showToast('商品已删除');
+          } catch (err) {
+            showToast(`删除失败：${err.message}`);
+          }
+        }
+      });
+
+      // CSV 模板下载与批量导入
+      $('dlCsvTplBtn').addEventListener('click', () => {
+        const lines = [
+          '商品名,分类,规格,山姆原价,跑腿费档位(small/medium/large/custom),跑腿费,标签(分号分隔),图片链接',
+          'Member\'s Mark 原味伯爵瑞士卷,烘焙,16片/盒 1.2kg,59.80,medium,5,冷链;热销,',
+          'Member\'s Mark 鲜牛奶,酒水饮料,2L×2瓶,39.90,large,10,冷链;重物,',
+        ];
+        const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = '山姆商品批量导入模板.csv';
+        a.click();
+      });
+
+      $('csvImportInput').addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          const text = await file.text();
+          const rows = parseCsv(text);
+          if (rows.length < 2) {
+            showToast('CSV 中没有可导入的商品数据');
+            return;
+          }
+          const tiers = feeTiers();
+          const toInsert = [];
+          for (let i = 1; i < rows.length; i++) {
+            const [name, category, spec, costStr, tierRaw, feeStr, tagsStr, imgUrl] = rows[i];
+            if (!name) continue;
+            const tier = ['small', 'medium', 'large', 'custom'].includes(tierRaw) ? tierRaw : 'custom';
+            const fee = feeStr !== '' && feeStr !== undefined ? Number(feeStr) : (tiers[tier] ?? 5);
+            const tags = (tagsStr || '').split(/[;；/]+/).map((s) => s.trim()).filter(Boolean);
+            toInsert.push({
+              name,
+              category: category || '零食',
+              spec: spec || '',
+              cost_price: roundMoney(Number(costStr || 0)),
+              fee_tier: tier,
+              service_fee: roundMoney(fee),
+              tags,
+              image_url: imgUrl || '',
+              is_active: true,
+              sort_order: i * 10,
+            });
+          }
+          if (!toInsert.length) {
+            showToast('未解析到有效商品行');
+            return;
+          }
+          if (!confirm(`共解析到 ${toInsert.length} 条商品，确认批量导入吗？`)) return;
+          await db.post('sam_products', toInsert, false);
+          await loadAllData();
+          showToast(`成功批量导入 ${toInsert.length} 件商品`);
+        } catch (err) {
+          showToast(`导入失败：${err.message}`, 3500);
+        } finally {
+          e.target.value = '';
+        }
+      });
+
+      // 新建批次
+      $('openNewBatchBtn').addEventListener('click', () => {
+        $('nbTitle').value = '';
+        $('nbNotice').value = '仅带包装好的标品，下单后长按收款码按精确总额转账，截单后锁死清单。';
+        $('nbDeadline').value = '';
+        $('newBatchMask').classList.add('show');
+      });
+
+      $('createBatchBtn').addEventListener('click', async () => {
+        const title = $('nbTitle').value.trim();
+        if (!title) {
+          showToast('请填写新批次名称');
+          return;
+        }
+        const dlVal = $('nbDeadline').value;
+        const deadline_at = dlVal ? new Date(dlVal).toISOString() : null;
+        $('createBatchBtn').disabled = true;
+        try {
+          if ($('nbClosePrev').checked) {
+            await db.patch('sam_batches', 'status=eq.open', { status: 'closed' }, false);
+          }
+          const rows = await db.post('sam_batches', {
+            title,
+            status: 'open',
+            notice: $('nbNotice').value.trim(),
+            deadline_at,
+          });
+          if (rows && rows[0]) state.currentBatchId = rows[0].id;
+          $('newBatchMask').classList.remove('show');
+          await loadAllData();
+          showToast('新一轮采购已开启接单！');
+        } catch (err) {
+          showToast(`创建失败：${err.message}`);
+        } finally {
+          $('createBatchBtn').disabled = false;
+        }
+      });
+
+      // 保存当前批次设置
+      $('saveBatchBtn').addEventListener('click', async () => {
+        const b = currentBatch();
+        if (!b) return;
+        const dlVal = $('cfgBatchDeadline').value;
+        try {
+          await db.patch('sam_batches', `id=eq.${b.id}`, {
+            title: $('cfgBatchTitle').value.trim() || b.title,
+            notice: $('cfgBatchNotice').value.trim(),
+            deadline_at: dlVal ? new Date(dlVal).toISOString() : null,
+          }, false);
+          await loadAllData();
+          showToast('批次设置已保存');
+        } catch (err) {
+          showToast(`保存失败：${err.message}`);
+        }
+      });
+
+      // 收款码上传与系统设置保存
+      $('qrFileInput').addEventListener('change', async (e) => {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        try {
+          const dataUrl = await compressImageToDataUrl(file, 640, 0.8);
+          $('cfgPayQr').value = dataUrl;
+          $('qrPreview').innerHTML = `<img src="${dataUrl}" style="max-width:150px;border-radius:8px;border:1px solid var(--border);" />`;
+          showToast('收款码已压缩，请点下方「保存系统设置」生效');
+        } catch (err) {
+          showToast(err.message);
+        }
+        e.target.value = '';
+      });
+
+      $('clearQrBtn').addEventListener('click', () => {
+        $('cfgPayQr').value = '';
+        $('qrPreview').innerHTML = '';
+      });
+
+      $('saveConfigBtn').addEventListener('click', async () => {
+        const payload = {
+          shop_title: $('cfgShopTitle').value.trim() || '北京山姆顺路带货',
+          price_display_mode: $('cfgPriceMode').value,
+          pay_qr_image: $('cfgPayQr').value.trim(),
+          fee_tiers: {
+            small: roundMoney(Number($('cfgFeeSmall').value || 3)),
+            medium: roundMoney(Number($('cfgFeeMedium').value || 5)),
+            large: roundMoney(Number($('cfgFeeLarge').value || 10)),
+          },
+          updated_at: new Date().toISOString(),
+        };
+        try {
+          await db.patch('sam_config', 'id=eq.1', payload, false);
+          await loadAllData();
+          showToast('系统设置已保存');
+        } catch (err) {
+          showToast(`保存失败：${err.message}`);
+        }
+      });
+
+      $('changePwdBtn').addEventListener('click', async () => {
+        const p1 = $('newPwdInput').value;
+        const p2 = $('newPwdConfirm').value;
+        if (p1.length < 4) {
+          showToast('新口令至少 4 位');
+          return;
+        }
+        if (p1 !== p2) {
+          showToast('两次输入的口令不一致');
+          return;
+        }
+        try {
+          const hash = await sha256Hex(p1);
+          await db.patch('sam_config', 'id=eq.1', { admin_password_hash: hash, updated_at: new Date().toISOString() }, false);
+          sessionStorage.setItem(AUTH_KEY, hash);
+          state.config.admin_password_hash = hash;
+          $('newPwdInput').value = '';
+          $('newPwdConfirm').value = '';
+          showToast('管理口令已更新');
+        } catch (err) {
+          showToast(`修改失败：${err.message}`);
+        }
+      });
+
+      // 查找商品缩略图（优先按 product_id 匹配商品表，避免在订单 JSON 中重复存储大图）
+      function findProductImage(item) {
+        const prod = state.products.find((p) => p.id === Number(item.product_id))
+          || state.products.find((p) => p.name === item.name);
+        return (prod && prod.image_url) || '';
+      }
+
+      function getFilteredOrdersForExport() {
+        return state.orders.filter((o) => {
+          if (state.settleFilter === 'paid') return o.is_settled;
+          if (state.settleFilter === 'unpaid') return !o.is_settled;
+          return true;
+        });
+      }
+
+      // 构建打印/导出共享的明细表格 HTML（支持内嵌 MHTML 图片引用或直接 dataURL/URL）
+      function buildExportTableHtml(orders, resolveImgSrc) {
+        const b = currentBatch();
+        const filterLabel = state.settleFilter === 'paid' ? '仅已收款' : state.settleFilter === 'unpaid' ? '仅待收款' : '全部订单';
+        let grandGoods = 0;
+        let grandFee = 0;
+        let grandTotal = 0;
+        let grandQty = 0;
+
+        const rowsHtml = [];
+        for (const o of orders) {
+          const items = Array.isArray(o.items) ? o.items : [];
+          const span = Math.max(1, items.length);
+          const buyerLabel = o.buyer_phone ? `${o.buyer_name} (${o.buyer_phone})` : o.buyer_name;
+          const paidLabel = o.is_settled ? '已收款' : '待收款';
+          const paidColor = o.is_settled ? '#16A34A' : '#DC2626';
+
+          grandGoods = roundMoney(grandGoods + Number(o.goods_total || 0));
+          grandFee = roundMoney(grandFee + Number(o.fee_total || 0));
+          grandTotal = roundMoney(grandTotal + Number(o.total_amount || 0));
+
+          if (!items.length) {
+            rowsHtml.push(`
+              <tr style="height:40px;">
+                <td class="c">#${o.id}</td>
+                <td class="c"><b>${escapeHtml(buyerLabel)}</b></td>
+                <td class="c" style="color:${paidColor};font-weight:700;">${paidLabel}</td>
+                <td class="c">—</td>
+                <td>（无标品）</td>
+                <td class="c">—</td>
+                <td class="r">0.00</td>
+                <td class="r">0.00</td>
+                <td class="r">0.00</td>
+                <td class="c">0</td>
+                <td class="r">0.00</td>
+                <td class="r"><b>¥${fmtMoney(o.total_amount)}</b></td>
+                <td>${escapeHtml(o.wish_note || '')}</td>
+              </tr>
+            `);
+            continue;
+          }
+
+          items.forEach((it, idx) => {
+            const qty = Number(it.qty || 0);
+            const pQty = it.purchased_qty !== undefined ? Number(it.purchased_qty) : qty;
+            const cost = Number(it.cost_price || 0);
+            const fee = Number(it.service_fee || 0);
+            const unit = roundMoney(cost + fee);
+            const lineSub = roundMoney(unit * qty);
+            grandQty += qty;
+
+            const rawImg = findProductImage(it);
+            const imgSrc = rawImg ? resolveImgSrc(rawImg, `${o.id}_${idx}`) : '';
+            const imgCell = imgSrc
+              ? `<img src="${escapeHtml(imgSrc)}" width="54" height="54" style="width:54px;height:54px;object-fit:cover;border-radius:4px;vertical-align:middle;" />`
+              : `<span style="color:#94A3B8;font-size:11px;">无图</span>`;
+
+            const qtyText = pQty < qty ? `${qty} (实买${pQty})` : String(qty);
+            const refundText = Number(o.refund_amount) > 0 ? `<br/><span style="color:#DC2626;font-size:11px;">退¥${fmtMoney(o.refund_amount)}</span>` : '';
+
+            rowsHtml.push(`
+              <tr style="height:64px;">
+                ${idx === 0 ? `<td class="c" rowspan="${span}">#${o.id}</td>` : ''}
+                ${idx === 0 ? `<td class="c" rowspan="${span}"><b>${escapeHtml(buyerLabel)}</b></td>` : ''}
+                ${idx === 0 ? `<td class="c" rowspan="${span}" style="color:${paidColor};font-weight:700;">${paidLabel}</td>` : ''}
+                <td class="c" style="width:68px;">${imgCell}</td>
+                <td><b>${escapeHtml(it.name)}</b></td>
+                <td class="c">${escapeHtml(it.spec || '—')}</td>
+                <td class="r">${fmtMoney(cost)}</td>
+                <td class="r">${fmtMoney(fee)}</td>
+                <td class="r">${fmtMoney(unit)}</td>
+                <td class="c"><b>${escapeHtml(qtyText)}</b></td>
+                <td class="r"><b>${fmtMoney(lineSub)}</b></td>
+                ${idx === 0 ? `<td class="r" rowspan="${span}" style="color:#DC2626;font-weight:800;">¥${fmtMoney(o.total_amount)}${refundText}</td>` : ''}
+                ${idx === 0 ? `<td rowspan="${span}">${escapeHtml(o.wish_note || '')}</td>` : ''}
+              </tr>
+            `);
+          });
+        }
+
+        const title = `${b ? b.title : '山姆顺路带货'} · 个人下单分拣明细表（${filterLabel}）`;
+        const exportedAt = fmtDateTime(new Date().toISOString());
+
+        return `
+          <div class="sheet-title">${escapeHtml(title)}</div>
+          <div class="sheet-meta">导出时间：${escapeHtml(exportedAt)} ｜ 共 ${orders.length} 单 ｜ 合计 ${grandQty} 件 ｜ 商品原价合计 ¥${fmtMoney(grandGoods)} ｜ 跑腿费合计 ¥${fmtMoney(grandFee)} ｜ 应收总额 ¥${fmtMoney(grandTotal)}</div>
+          <table>
+            <thead>
+              <tr>
+                <th style="width:52px;">单号</th>
+                <th style="width:92px;">朋友称呼</th>
+                <th style="width:64px;">状态</th>
+                <th style="width:68px;">商品小图</th>
+                <th style="min-width:150px;">商品名称</th>
+                <th style="width:95px;">规格型号</th>
+                <th style="width:68px;">山姆原价</th>
+                <th style="width:58px;">跑腿费</th>
+                <th style="width:74px;">含费单价</th>
+                <th style="width:52px;">数量</th>
+                <th style="width:72px;">单项小计</th>
+                <th style="width:84px;">订单总额</th>
+                <th style="width:120px;">许愿备注</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${rowsHtml.join('')}
+              <tr class="total-row" style="height:36px;">
+                <td colspan="6" class="c"><b>总计（${orders.length} 单）</b></td>
+                <td class="r"><b>¥${fmtMoney(grandGoods)}</b></td>
+                <td class="r"><b>¥${fmtMoney(grandFee)}</b></td>
+                <td class="c">—</td>
+                <td class="c"><b>${grandQty}</b></td>
+                <td class="r"><b>¥${fmtMoney(grandTotal)}</b></td>
+                <td class="r" style="color:#DC2626;"><b>¥${fmtMoney(grandTotal)}</b></td>
+                <td></td>
+              </tr>
+            </tbody>
+          </table>
+        `;
+      }
+
+      // 导出带内嵌缩略图的 Excel（MHTML .xls，Excel / WPS 均可直接打开并显示图片）
+      function exportOrdersToExcel() {
+        const orders = getFilteredOrdersForExport();
+        if (!orders.length) {
+          showToast('当前没有可导出的订单');
+          return;
+        }
+        const b = currentBatch();
+        const parts = [];
+        const imgCache = new Map();
+        let imgSeq = 0;
+
+        function resolveForMhtml(rawImg) {
+          if (!rawImg) return '';
+          if (rawImg.startsWith('data:image/')) {
+            if (imgCache.has(rawImg)) return imgCache.get(rawImg);
+            const m = rawImg.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/);
+            if (!m) return '';
+            const mime = m[1];
+            const b64 = m[2];
+            const ext = mime.includes('png') ? 'png' : 'jpg';
+            imgSeq += 1;
+            const loc = `file:///C:/sam_img_${imgSeq}.${ext}`;
+            parts.push({ loc, mime, b64 });
+            imgCache.set(rawImg, loc);
+            return loc;
+          }
+          return rawImg;
+        }
+
+        const tableBody = buildExportTableHtml(orders, resolveForMhtml);
+        const htmlDoc = `<!DOCTYPE html>
+<html xmlns:o="urn:schemas-microsoft-com:office:office"
+      xmlns:x="urn:schemas-microsoft-com:office:excel"
+      xmlns="http://www.w3.org/TR/REC-html40">
+<head>
+<meta charset="UTF-8" />
+<style>
+  body { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; font-size: 12px; color: #0F172A; }
+  .sheet-title { font-size: 16px; font-weight: 700; margin-bottom: 4px; color: #003D7A; }
+  .sheet-meta { font-size: 11px; color: #475569; margin-bottom: 10px; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border: 1px solid #94A3B8; padding: 5px 6px; vertical-align: middle; font-family: "Microsoft YaHei", sans-serif; }
+  th { background: #0052A3; color: #FFFFFF; font-weight: 700; text-align: center; height: 32px; }
+  .c { text-align: center; }
+  .r { text-align: right; mso-number-format:"0.00"; }
+  .total-row td { background: #EFF6FF; }
+</style>
+</head>
+<body>${tableBody}</body>
+</html>`;
+
+        const boundary = '----=_SAM_EXCEL_BOUNDARY_2026';
+        const mhtmlLines = [
+          'MIME-Version: 1.0',
+          `Content-Type: multipart/related; boundary="${boundary}"`,
+          '',
+          `--${boundary}`,
+          'Content-Type: text/html; charset="utf-8"',
+          'Content-Transfer-Encoding: 8bit',
+          'Content-Location: file:///C:/sam_orders.html',
+          '',
+          htmlDoc,
+        ];
+
+        for (const p of parts) {
+          mhtmlLines.push(
+            '',
+            `--${boundary}`,
+            `Content-Type: ${p.mime}`,
+            'Content-Transfer-Encoding: base64',
+            `Content-Location: ${p.loc}`,
+            '',
+            p.b64.replace(/(.{76})/g, '$1\r\n')
+          );
+        }
+        mhtmlLines.push('', `--${boundary}--`, '');
+
+        const blob = new Blob([mhtmlLines.join('\r\n')], { type: 'application/vnd.ms-excel;charset=utf-8' });
+        const safeTitle = (b ? b.title : '山姆带货').replace(/[\\/:*?"<>|\s]+/g, '_');
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = `山姆带货分拣单_${safeTitle}.xls`;
+        a.click();
+        showToast('已导出带图 Excel（可用 Excel / WPS 直接打开打印）');
+      }
+
+      // 一键打印（打开 A4 排版带图清单并调用系统打印/存 PDF）
+      function printOrdersSheet() {
+        const orders = getFilteredOrdersForExport();
+        if (!orders.length) {
+          showToast('当前没有可打印的订单');
+          return;
+        }
+        const tableBody = buildExportTableHtml(orders, (rawImg) => rawImg);
+        const win = window.open('', '_blank');
+        if (!win) {
+          showToast('浏览器拦截了打印弹窗，请允许弹窗或改用「导出带图Excel」', 3200);
+          return;
+        }
+        win.document.open();
+        win.document.write(`<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>山姆带货分拣打印单</title>
+<style>
+  @page { size: A4 landscape; margin: 10mm; }
+  body { font-family: "Microsoft YaHei", "PingFang SC", sans-serif; font-size: 12px; color: #0F172A; margin: 0; padding: 14px; }
+  .print-bar { margin-bottom: 12px; display: flex; gap: 10px; align-items: center; }
+  .print-bar button { background: #0052A3; color: #fff; border: none; border-radius: 6px; padding: 8px 16px; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .sheet-title { font-size: 17px; font-weight: 800; color: #003D7A; margin-bottom: 4px; }
+  .sheet-meta { font-size: 12px; color: #475569; margin-bottom: 10px; }
+  table { border-collapse: collapse; width: 100%; }
+  th, td { border: 1px solid #94A3B8; padding: 5px 6px; vertical-align: middle; }
+  th { background: #0052A3; color: #fff; text-align: center; }
+  .c { text-align: center; }
+  .r { text-align: right; }
+  .total-row td { background: #EFF6FF; }
+  tr { page-break-inside: avoid; }
+  @media print {
+    body { padding: 0; }
+    .print-bar { display: none; }
+    th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .total-row td { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  }
+</style>
+</head>
+<body>
+  <div class="print-bar">
+    <button onclick="window.print()">🖨️ 立即打印 / 存为 PDF</button>
+    <span style="font-size:12px;color:#64748B;">建议使用「横向 A4」打印，商品缩略图与每单明细一页看清。</span>
+  </div>
+  ${tableBody}
+  <script>setTimeout(function(){ window.print(); }, 350);<\/script>
+</body>
+</html>`);
+        win.document.close();
+      }
+
+      $('exportExcelBtn').addEventListener('click', exportOrdersToExcel);
+      $('settleExportExcelBtn').addEventListener('click', exportOrdersToExcel);
+      $('printOrdersBtn').addEventListener('click', printOrdersSheet);
+      $('settlePrintBtn').addEventListener('click', printOrdersSheet);
+
+      // 关闭弹窗
+      document.addEventListener('click', (e) => {
+        const closeId = e.target.dataset && e.target.dataset.close;
+        if (closeId) $(closeId).classList.remove('show');
+        else if (e.target.classList && e.target.classList.contains('mask')) e.target.classList.remove('show');
+      });
+
+      boot();
+    })();
+  </script>
+</body>
+</html>
