@@ -399,6 +399,7 @@
       <button class="tab-btn active" data-tab="cart" type="button">🛒 推车拿货</button>
       <button class="tab-btn" data-tab="settle" type="button">💰 按人算账</button>
       <button class="tab-btn" data-tab="products" type="button">📦 商品管理</button>
+      <button class="tab-btn" data-tab="trash" type="button" id="trashTabBtn">🗑️ 回收站</button>
       <button class="tab-btn" data-tab="settings" type="button">⚙️ 批次设置</button>
     </div>
 
@@ -528,6 +529,21 @@
           </div>
         </div>
         <button class="btn btn-danger" id="changePwdBtn" type="button">更新管理口令</button>
+      </div>
+    </section>
+
+    <!-- Tab 5: 回收站（软删除订单）-->
+    <section id="tab-trash" class="hidden">
+      <div class="card">
+        <div class="card-title">
+          <span>🗑️ 回收站</span>
+          <span id="trashCountPill" style="font-size:12px;color:var(--muted);font-weight:600;"></span>
+        </div>
+        <div style="font-size:12px;color:var(--muted);margin-bottom:10px;">
+          被删除的订单只打标记、不丢数据，金额和商品清单都还在。确认是误删就点「恢复」；
+          「彻底删除」会从数据库永久抹掉，只建议清理自己测试下的假单。
+        </div>
+        <div id="trashListWrap"></div>
       </div>
     </section>
   </div>
@@ -663,6 +679,7 @@
         currentBatchId: null,
         products: [],
         orders: [],
+        deletedOrders: [],
         settleFilter: 'all',
         pmTier: 'small',
       };
@@ -718,10 +735,14 @@
       async function loadOrdersForBatch() {
         if (!state.currentBatchId) {
           state.orders = [];
+          state.deletedOrders = [];
           return;
         }
+        // 一次取回全部订单（含回收站），前端再拆分，避免回收站看漏
         const rows = await db.get('sam_orders', `batch_id=eq.${state.currentBatchId}&order=id.desc&select=*`);
-        state.orders = Array.isArray(rows) ? rows : [];
+        const all = Array.isArray(rows) ? rows : [];
+        state.orders = all.filter((o) => !o.is_deleted);
+        state.deletedOrders = all.filter((o) => o.is_deleted === true);
       }
 
       function renderMasterBar() {
@@ -914,6 +935,55 @@
           .join('');
       }
 
+      function renderTrashView() {
+        const list = state.deletedOrders || [];
+        const pill = $('trashCountPill');
+        if (pill) pill.textContent = list.length ? `共 ${list.length} 单在回收站` : '';
+        const tabBtn = $('trashTabBtn');
+        if (tabBtn) tabBtn.textContent = list.length ? `🗑️ 回收站 (${list.length})` : '🗑️ 回收站';
+
+        if (!list.length) {
+          $('trashListWrap').innerHTML = `<div class="empty">回收站是空的，删掉的订单会先落到这里</div>`;
+          return;
+        }
+
+        $('trashListWrap').innerHTML = list
+          .map((o) => {
+            const items = Array.isArray(o.items) ? o.items : [];
+            const lines = items
+              .map((it) => `<div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);padding:2px 0;">
+                  <span>${escapeHtml(it.name)} × ${it.qty}</span>
+                  <span>¥${fmtMoney((Number(it.cost_price) + Number(it.service_fee)) * Number(it.qty))}</span>
+                </div>`)
+              .join('');
+            return `
+              <div class="order-item" style="border-left:4px solid var(--border);opacity:0.92;">
+                <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:flex-start;">
+                  <div style="min-width:0;">
+                    <div style="font-weight:700;font-size:14px;">
+                      ${escapeHtml(o.buyer_name)}
+                      <span style="font-size:11px;color:var(--muted);font-weight:400;">#${o.id} ${o.buyer_phone ? '· ' + escapeHtml(o.buyer_phone) : ''}</span>
+                    </div>
+                    <div style="font-size:11px;color:var(--muted);margin-top:2px;">
+                      下单 ${escapeHtml(fmtDateTime(o.created_at))}${o.deleted_at ? ` · 删除于 ${escapeHtml(fmtDateTime(o.deleted_at))}` : ''}
+                      ${o.is_settled ? ' · <b style="color:var(--success);">已收款</b>' : ' · <b style="color:var(--danger);">未收款</b>'}
+                    </div>
+                  </div>
+                  <div style="text-align:right;">
+                    <div style="font-weight:800;color:var(--danger);font-size:16px;">¥${fmtMoney(o.total_amount)}</div>
+                    <div style="display:flex;gap:6px;margin-top:6px;">
+                      <button class="btn btn-success btn-sm" type="button" data-restore-order="${o.id}">↩️ 恢复</button>
+                      <button class="btn btn-ghost btn-sm" type="button" data-purge-order="${o.id}">彻底删除</button>
+                    </div>
+                  </div>
+                </div>
+                ${o.wish_note ? `<div style="font-size:12px;margin-top:6px;color:var(--muted);">备注：${escapeHtml(o.wish_note)}</div>` : ''}
+                <div style="margin-top:6px;">${lines || '<span style="font-size:12px;color:var(--muted);">无商品明细</span>'}</div>
+              </div>`;
+          })
+          .join('');
+      }
+
       function renderProductsView() {
         if (!state.products.length) {
           $('prodListWrap').innerHTML = `<div class="empty">还没有商品，点右上角「新增商品」或「批量导入CSV」添加</div>`;
@@ -973,6 +1043,7 @@
         renderCartView();
         renderSettleView();
         renderProductsView();
+        renderTrashView();
         renderSettingsView();
       }
 
@@ -1271,15 +1342,61 @@
         if (delBtn) {
           const id = Number(delBtn.dataset.delOrder);
           const o = state.orders.find((x) => x.id === id);
-          if (!o || !confirm(`确定删除 ${o.buyer_name} 的订单 #${id} 吗？删除后不可恢复。`)) return;
+          if (!o) return;
+          const warn = o.is_settled
+            ? `\n\n注意：这一单已标记「已收款 ¥${fmtMoney(o.total_amount)}」，删掉后本轮已收款金额会相应减少。`
+            : '';
+          if (!confirm(`把 ${o.buyer_name} 的订单 #${id} 移入回收站？\n\n数据不会丢失，可在「回收站」随时恢复。${warn}`)) return;
           try {
-            await db.del('sam_orders', `id=eq.${id}`);
+            const deletedAt = new Date().toISOString();
+            await db.patch('sam_orders', `id=eq.${id}`, { is_deleted: true, deleted_at: deletedAt }, false);
+            o.is_deleted = true;
+            o.deleted_at = deletedAt;
             state.orders = state.orders.filter((x) => x.id !== id);
+            state.deletedOrders = [o, ...state.deletedOrders];
             renderSettleView();
             renderCartView();
-            showToast('订单已删除');
+            renderTrashView();
+            showToast('已移入回收站，可随时恢复');
           } catch (err) {
             showToast(`删除失败：${err.message}`);
+          }
+        }
+
+        const restoreBtn = e.target.closest('[data-restore-order]');
+        if (restoreBtn) {
+          const id = Number(restoreBtn.dataset.restoreOrder);
+          const o = state.deletedOrders.find((x) => x.id === id);
+          if (!o) return;
+          try {
+            await db.patch('sam_orders', `id=eq.${id}`, { is_deleted: false, deleted_at: null }, false);
+            o.is_deleted = false;
+            o.deleted_at = null;
+            state.deletedOrders = state.deletedOrders.filter((x) => x.id !== id);
+            state.orders = [o, ...state.orders].sort((a, b) => b.id - a.id);
+            renderSettleView();
+            renderCartView();
+            renderTrashView();
+            showToast(`已恢复 ${o.buyer_name} 的订单 #${id}`);
+          } catch (err) {
+            showToast(`恢复失败：${err.message}`);
+          }
+        }
+
+        const purgeBtn = e.target.closest('[data-purge-order]');
+        if (purgeBtn) {
+          const id = Number(purgeBtn.dataset.purgeOrder);
+          const o = state.deletedOrders.find((x) => x.id === id);
+          if (!o) return;
+          if (!confirm(`彻底删除 ${o.buyer_name} 的订单 #${id}？\n\n这一单会从数据库永久抹掉，无法恢复，仅建议用于清理自己测试下的假单。`)) return;
+          if (!confirm(`再确认一次：永久删除订单 #${id}（¥${fmtMoney(o.total_amount)}），不可撤销。`)) return;
+          try {
+            await db.del('sam_orders', `id=eq.${id}`);
+            state.deletedOrders = state.deletedOrders.filter((x) => x.id !== id);
+            renderTrashView();
+            showToast('已永久删除');
+          } catch (err) {
+            showToast(`彻底删除失败：${err.message}`);
           }
         }
       });

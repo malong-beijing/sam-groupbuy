@@ -1139,8 +1139,8 @@
         $('myOrdersList').innerHTML = `<div class="empty-state">正在查询...</div>`;
         try {
           const filter = lookupName
-            ? `batch_id=eq.${state.batch.id}&buyer_name=eq.${encodeURIComponent(lookupName)}&order=id.desc`
-            : `batch_id=eq.${state.batch.id}&client_id=eq.${encodeURIComponent(getDeviceId())}&order=id.desc`;
+            ? `batch_id=eq.${state.batch.id}&buyer_name=eq.${encodeURIComponent(lookupName)}&is_deleted=eq.false&order=id.desc`
+            : `batch_id=eq.${state.batch.id}&client_id=eq.${encodeURIComponent(getDeviceId())}&is_deleted=eq.false&order=id.desc`;
           const orders = await db.get('sam_orders', `${filter}&select=*`);
           if (!orders || !orders.length) {
             $('myOrdersList').innerHTML = `<div class="empty-state">${lookupName ? '未找到该称呼在本轮的订单' : '你在本轮还没有提交过订单'}</div>`;
