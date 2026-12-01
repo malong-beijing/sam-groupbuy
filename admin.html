@@ -926,7 +926,9 @@
                   </div>
                   <div style="display:flex;gap:6px;">
                     <button class="btn btn-outline btn-sm" type="button" data-copy-bill="${o.id}">📋 复制对账单</button>
-                    <button class="btn btn-ghost btn-sm" type="button" data-del-order="${o.id}">删单</button>
+                    ${o.is_settled
+                      ? `<button class="btn btn-ghost btn-sm" type="button" disabled title="已收款的订单不允许删除，先取消已收款标记">🔒 已收款不可删</button>`
+                      : `<button class="btn btn-ghost btn-sm" type="button" data-del-order="${o.id}">删单</button>`}
                   </div>
                 </div>
               </div>
@@ -973,7 +975,9 @@
                     <div style="font-weight:800;color:var(--danger);font-size:16px;">¥${fmtMoney(o.total_amount)}</div>
                     <div style="display:flex;gap:6px;margin-top:6px;">
                       <button class="btn btn-success btn-sm" type="button" data-restore-order="${o.id}">↩️ 恢复</button>
-                      <button class="btn btn-ghost btn-sm" type="button" data-purge-order="${o.id}">彻底删除</button>
+                      ${o.is_settled
+                        ? `<button class="btn btn-ghost btn-sm" type="button" disabled title="已收款订单不允许彻底删除">🔒 已收款不可删</button>`
+                        : `<button class="btn btn-ghost btn-sm" type="button" data-purge-order="${o.id}">彻底删除</button>`}
                     </div>
                   </div>
                 </div>
@@ -1226,12 +1230,15 @@
       });
 
       // Tab 切换
+      // 标签名从按钮上自动收集，新增标签不用再改这里
+      const TAB_NAMES = Array.from(document.querySelectorAll('.tab-btn')).map((b) => b.dataset.tab);
       document.querySelectorAll('.tab-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           const t = btn.dataset.tab;
           document.querySelectorAll('.tab-btn').forEach((x) => x.classList.toggle('active', x === btn));
-          ['cart', 'settle', 'products', 'settings'].forEach((name) => {
-            $(`tab-${name}`).classList.toggle('hidden', name !== t);
+          TAB_NAMES.forEach((name) => {
+            const el = $(`tab-${name}`);
+            if (el) el.classList.toggle('hidden', name !== t);
           });
         });
       });
@@ -1343,10 +1350,11 @@
           const id = Number(delBtn.dataset.delOrder);
           const o = state.orders.find((x) => x.id === id);
           if (!o) return;
-          const warn = o.is_settled
-            ? `\n\n注意：这一单已标记「已收款 ¥${fmtMoney(o.total_amount)}」，删掉后本轮已收款金额会相应减少。`
-            : '';
-          if (!confirm(`把 ${o.buyer_name} 的订单 #${id} 移入回收站？\n\n数据不会丢失，可在「回收站」随时恢复。${warn}`)) return;
+          if (o.is_settled) {
+            showToast('已收款的订单不能删除，请先点「✅ 已收款」取消标记', 3200);
+            return;
+          }
+          if (!confirm(`把 ${o.buyer_name} 的订单 #${id} 移入回收站？\n\n数据不会丢失，可在「回收站」随时恢复。`)) return;
           try {
             const deletedAt = new Date().toISOString();
             await db.patch('sam_orders', `id=eq.${id}`, { is_deleted: true, deleted_at: deletedAt }, false);
@@ -1388,6 +1396,10 @@
           const id = Number(purgeBtn.dataset.purgeOrder);
           const o = state.deletedOrders.find((x) => x.id === id);
           if (!o) return;
+          if (o.is_settled) {
+            showToast('这单已标记已收款，不能彻底删除；如需清理请先恢复再取消收款标记', 3200);
+            return;
+          }
           if (!confirm(`彻底删除 ${o.buyer_name} 的订单 #${id}？\n\n这一单会从数据库永久抹掉，无法恢复，仅建议用于清理自己测试下的假单。`)) return;
           if (!confirm(`再确认一次：永久删除订单 #${id}（¥${fmtMoney(o.total_amount)}），不可撤销。`)) return;
           try {
