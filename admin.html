@@ -288,6 +288,7 @@
       border-bottom: 1px solid #F1F5F9;
     }
     .prod-thumb {
+      position: relative;
       width: 58px;
       height: 58px;
       border-radius: 8px;
@@ -610,16 +611,20 @@
         </div>
 
         <div class="form-group">
-          <label class="form-label">商品图片（手机拍照/选图自动压缩，或填图片链接）</label>
-          <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;">
+          <label class="form-label">商品图片（可放多张，第一张是首图；手机选图自动压缩）</label>
+          <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap;">
             <label class="btn btn-outline btn-sm" style="cursor:pointer;">
-              📷 拍照 / 选图
-              <input type="file" id="pmImgFile" accept="image/*" style="display:none;" />
+              📷 添加图片（可多选）
+              <input type="file" id="pmImgFile" accept="image/*" multiple style="display:none;" />
             </label>
-            <button class="btn btn-ghost btn-sm" id="pmClearImgBtn" type="button">清空图片</button>
+            <button class="btn btn-ghost btn-sm" id="pmClearImgBtn" type="button">清空全部</button>
+            <span id="pmImgHint" style="font-size:12px;color:var(--muted);"></span>
           </div>
-          <input class="form-input" id="pmImgUrl" type="text" placeholder="也可粘贴商品图片 URL" />
-          <div id="pmImgPreview" style="margin-top:6px;"></div>
+          <div id="pmImgStrip" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
+          <div style="display:flex;gap:6px;margin-top:8px;">
+            <input class="form-input" id="pmImgUrl" type="text" placeholder="或粘贴图片链接" />
+            <button class="btn btn-ghost btn-sm" id="pmAddUrlBtn" type="button">添加链接</button>
+          </div>
         </div>
       </div>
       <div class="modal-foot">
@@ -682,6 +687,7 @@
         deletedOrders: [],
         settleFilter: 'all',
         pmTier: 'small',
+        pmImages: [],
       };
 
       function showToast(msg, ms = 2400) {
@@ -997,7 +1003,10 @@
           .map((p) => {
             const total = roundMoney(Number(p.cost_price) + Number(p.service_fee));
             const tier = TIER_LABELS[p.fee_tier] || '自定义';
-            const thumb = p.image_url ? `<img src="${escapeHtml(p.image_url)}" />` : `<span>无图</span>`;
+            const imgCount = Number(p.image_count || (Array.isArray(p.images) ? p.images.length : 0));
+            const thumb = p.image_url
+              ? `<img src="${escapeHtml(p.image_url)}" />${imgCount > 1 ? `<span style="position:absolute;right:2px;bottom:2px;background:rgba(15,23,42,.62);color:#fff;font-size:10px;line-height:1.4;padding:0 4px;border-radius:4px;">${imgCount}图</span>` : ''}`
+              : `<span>无图</span>`;
             return `
               <div class="prod-row" style="${p.is_active ? '' : 'opacity:0.5;'}">
                 <div class="prod-thumb">${thumb}</div>
@@ -1073,6 +1082,51 @@
         updateProdFinalPreview();
       }
 
+      // 商品多图：最多 6 张，第一张为首图
+      const MAX_PRODUCT_IMAGES = 6;
+
+      function productImages(prod) {
+        if (!prod) return [];
+        const arr = Array.isArray(prod.images) ? prod.images.filter((x) => typeof x === 'string' && x) : [];
+        if (arr.length) return arr.slice(0, MAX_PRODUCT_IMAGES);
+        return prod.image_url ? [prod.image_url] : [];
+      }
+
+      function renderPmImages() {
+        const strip = $('pmImgStrip');
+        const hint = $('pmImgHint');
+        if (!strip) return;
+        const imgs = state.pmImages;
+        hint.textContent = imgs.length
+          ? `共 ${imgs.length} 张 / 最多 ${MAX_PRODUCT_IMAGES} 张，第一张是首图`
+          : `还没有图片，最多 ${MAX_PRODUCT_IMAGES} 张`;
+        if (!imgs.length) {
+          strip.innerHTML = '';
+          return;
+        }
+        strip.innerHTML = imgs
+          .map((src, idx) => `
+            <div style="position:relative;width:96px;">
+              <img src="${escapeHtml(src)}" style="width:96px;height:96px;object-fit:cover;border-radius:8px;border:${idx === 0 ? '2px solid var(--primary)' : '1px solid var(--border)'};display:block;" />
+              ${idx === 0 ? `<span style="position:absolute;left:4px;top:4px;background:var(--primary);color:#fff;font-size:10px;padding:1px 5px;border-radius:4px;">首图</span>` : ''}
+              <button type="button" data-img-del="${idx}" style="position:absolute;right:-4px;top:-4px;width:20px;height:20px;border-radius:50%;border:none;background:#DC2626;color:#fff;font-size:12px;line-height:1;cursor:pointer;">×</button>
+              ${idx === 0 ? '' : `<button type="button" data-img-cover="${idx}" style="width:100%;margin-top:3px;font-size:11px;padding:2px 0;border:1px solid var(--border);background:#fff;border-radius:5px;cursor:pointer;">设为首图</button>`}
+            </div>`)
+          .join('');
+      }
+
+      function addProductImages(list) {
+        const room = MAX_PRODUCT_IMAGES - state.pmImages.length;
+        if (room <= 0) {
+          showToast(`最多只能放 ${MAX_PRODUCT_IMAGES} 张图片`);
+          return 0;
+        }
+        const take = list.slice(0, room);
+        state.pmImages = state.pmImages.concat(take);
+        renderPmImages();
+        return take.length;
+      }
+
       function openProdModal(prod = null) {
         $('prodModalTitle').textContent = prod ? '编辑商品' : '新增商品';
         $('pmId').value = prod ? prod.id : '';
@@ -1082,10 +1136,9 @@
         $('pmCost').value = prod ? prod.cost_price : '';
         $('pmSort').value = prod ? prod.sort_order : 10;
         $('pmTags').value = prod && Array.isArray(prod.tags) ? prod.tags.join(', ') : '';
-        $('pmImgUrl').value = prod ? (prod.image_url || '') : '';
-        $('pmImgPreview').innerHTML = prod && prod.image_url
-          ? `<img src="${escapeHtml(prod.image_url)}" style="max-width:100px;border-radius:8px;border:1px solid var(--border);" />`
-          : '';
+        $('pmImgUrl').value = '';
+        state.pmImages = productImages(prod);
+        renderPmImages();
         if (prod) {
           $('pmFee').value = prod.service_fee;
           selectTier(prod.fee_tier || 'custom', false);
@@ -1431,22 +1484,67 @@
       });
 
       $('pmImgFile').addEventListener('change', async (e) => {
-        const file = e.target.files && e.target.files[0];
-        if (!file) return;
-        try {
-          const dataUrl = await compressImageToDataUrl(file, 640, 0.72);
-          $('pmImgUrl').value = dataUrl;
-          $('pmImgPreview').innerHTML = `<img src="${dataUrl}" style="max-width:100px;border-radius:8px;border:1px solid var(--border);" />`;
-          showToast('图片已压缩就绪');
-        } catch (err) {
-          showToast(err.message);
+        const files = Array.from(e.target.files || []);
+        if (!files.length) return;
+        const room = MAX_PRODUCT_IMAGES - state.pmImages.length;
+        if (room <= 0) {
+          showToast(`最多只能放 ${MAX_PRODUCT_IMAGES} 张图片`);
+          e.target.value = '';
+          return;
+        }
+        const picked = files.slice(0, room);
+        if (files.length > room) showToast(`最多 ${MAX_PRODUCT_IMAGES} 张，本次只处理前 ${room} 张`, 3000);
+        const added = [];
+        for (const file of picked) {
+          try {
+            added.push(await compressImageToDataUrl(file, 720, 0.72));
+          } catch (err) {
+            showToast(err.message);
+          }
+        }
+        if (added.length) {
+          addProductImages(added);
+          showToast(`已添加 ${added.length} 张图片`);
         }
         e.target.value = '';
       });
 
       $('pmClearImgBtn').addEventListener('click', () => {
-        $('pmImgUrl').value = '';
-        $('pmImgPreview').innerHTML = '';
+        if (!state.pmImages.length) return;
+        if (!confirm(`清空这 ${state.pmImages.length} 张图片？`)) return;
+        state.pmImages = [];
+        renderPmImages();
+      });
+
+      $('pmAddUrlBtn').addEventListener('click', () => {
+        const url = $('pmImgUrl').value.trim();
+        if (!url) return;
+        if (!/^(https?:\/\/|data:image\/)/i.test(url)) {
+          showToast('请填写 http(s) 开头的图片链接');
+          return;
+        }
+        if (addProductImages([url])) {
+          $('pmImgUrl').value = '';
+          showToast('已添加链接图片');
+        }
+      });
+
+      $('pmImgStrip').addEventListener('click', (e) => {
+        const del = e.target.closest('[data-img-del]');
+        if (del) {
+          const idx = Number(del.dataset.imgDel);
+          state.pmImages.splice(idx, 1);
+          renderPmImages();
+          return;
+        }
+        const cover = e.target.closest('[data-img-cover]');
+        if (cover) {
+          const idx = Number(cover.dataset.imgCover);
+          const picked = state.pmImages.splice(idx, 1)[0];
+          state.pmImages.unshift(picked);
+          renderPmImages();
+          showToast('已设为首页首图');
+        }
       });
 
       $('saveProdBtn').addEventListener('click', async () => {
@@ -1471,7 +1569,9 @@
           cost_price: roundMoney(cost),
           fee_tier: state.pmTier,
           service_fee: roundMoney(fee),
-          image_url: $('pmImgUrl').value.trim(),
+          image_url: state.pmImages[0] || '',
+          images: state.pmImages,
+          image_count: state.pmImages.length,
           tags,
           sort_order: Number($('pmSort').value || 10),
         };

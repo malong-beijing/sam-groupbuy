@@ -220,6 +220,7 @@
     }
     .product-card.is-closed { opacity: 0.72; }
     .prod-thumb {
+      position: relative;
       width: 82px;
       height: 82px;
       border-radius: 10px;
@@ -709,6 +710,25 @@
     </div>
   </div>
 
+  <!-- 商品图片查看 -->
+  <div class="mask center" id="imgViewerMask">
+    <div class="modal-card" style="max-height:92vh;display:flex;flex-direction:column;">
+      <div class="sheet-head">
+        <span id="ivTitle">商品图片</span>
+        <button class="close-x" type="button" data-close="imgViewerMask">×</button>
+      </div>
+      <div class="sheet-body" style="overflow:auto;">
+        <div style="position:relative;text-align:center;background:#0F172A;border-radius:10px;">
+          <img id="ivImg" alt="商品图片" style="max-width:100%;max-height:56vh;display:block;margin:0 auto;border-radius:10px;" />
+          <button id="ivPrev" type="button" style="position:absolute;left:8px;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;border:none;background:rgba(255,255,255,.88);font-size:18px;line-height:1;cursor:pointer;">‹</button>
+          <button id="ivNext" type="button" style="position:absolute;right:8px;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;border:none;background:rgba(255,255,255,.88);font-size:18px;line-height:1;cursor:pointer;">›</button>
+        </div>
+        <div id="ivThumbs" style="display:flex;gap:6px;overflow-x:auto;margin-top:10px;"></div>
+        <div id="ivCounter" style="text-align:center;font-size:12px;color:var(--muted);margin-top:6px;"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- 我的订单抽屉 -->
   <div class="mask" id="ordersMask">
     <div class="sheet">
@@ -876,8 +896,9 @@
             })
             .join('');
 
+          const imgCount = Number(p.image_count || 0);
           const thumbHtml = p.image_url
-            ? `<img src="${escapeHtml(p.image_url)}" alt="${escapeHtml(p.name)}" loading="lazy" />`
+            ? `<img src="${escapeHtml(p.image_url)}" alt="${escapeHtml(p.name)}" loading="lazy" />${imgCount > 1 ? `<span style="position:absolute;right:4px;bottom:4px;background:rgba(15,23,42,.62);color:#fff;font-size:10px;line-height:1.4;padding:1px 5px;border-radius:4px;">${imgCount}图</span>` : ''}`
             : `<span>暂无图片</span>`;
 
           const tierName = TIER_LABELS[p.fee_tier] || '跑腿';
@@ -887,7 +908,7 @@
 
           html.push(`
             <div class="product-card ${open ? '' : 'is-closed'}">
-              <div class="prod-thumb">${thumbHtml}</div>
+              <div class="prod-thumb" data-open-gallery="${p.id}"${p.image_url ? ' style="cursor:pointer;"' : ''}>${thumbHtml}</div>
               <div class="prod-info">
                 <div>
                   <div class="prod-name">${escapeHtml(p.name)}</div>
@@ -1206,7 +1227,7 @@
           const [configs, batches, products] = await Promise.all([
             db.get('sam_config', 'id=eq.1&select=shop_title,pay_qr_image,price_display_mode,fee_tiers'),
             db.get('sam_batches', 'order=id.desc&limit=1&select=*'),
-            db.get('sam_products', 'is_active=eq.true&order=sort_order.asc,id.asc&select=*'),
+            db.get('sam_products', 'is_active=eq.true&order=sort_order.asc,id.asc&select=id,name,category,spec,cost_price,fee_tier,service_fee,image_url,image_count,tags,is_active,sort_order'),
           ]);
 
           if (Array.isArray(configs) && configs[0]) {
@@ -1242,7 +1263,73 @@
         renderProducts();
       });
 
+      // 商品多图查看：列表只带首图，点开时才拉这一款的图组
+      const galleryCache = {};
+      const galleryState = { imgs: [], idx: 0, title: '' };
+
+      function renderGallery() {
+        const { imgs, idx } = galleryState;
+        $('ivTitle').textContent = galleryState.title || '商品图片';
+        $('ivImg').src = imgs[idx] || '';
+        $('ivCounter').textContent = imgs.length > 1 ? `${idx + 1} / ${imgs.length}` : '共 1 张';
+        $('ivPrev').style.display = imgs.length > 1 ? 'block' : 'none';
+        $('ivNext').style.display = imgs.length > 1 ? 'block' : 'none';
+        $('ivThumbs').innerHTML = imgs
+          .map((src, i) => `<img data-iv-idx="${i}" src="${escapeHtml(src)}" alt="" style="width:54px;height:54px;object-fit:cover;border-radius:6px;cursor:pointer;flex-shrink:0;border:2px solid ${i === idx ? 'var(--primary)' : 'transparent'};" />`)
+          .join('');
+        const active = $('ivThumbs').querySelector(`[data-iv-idx="${idx}"]`);
+        if (active && active.scrollIntoView) active.scrollIntoView({ block: 'nearest', inline: 'center' });
+      }
+
+      function stepGallery(delta) {
+        const n = galleryState.imgs.length;
+        if (n <= 1) return;
+        galleryState.idx = (galleryState.idx + delta + n) % n;
+        renderGallery();
+      }
+
+      async function openGallery(productId) {
+        const p = state.products.find((x) => x.id === Number(productId));
+        if (!p) return;
+        let imgs = galleryCache[p.id];
+        if (!imgs) {
+          try {
+            const rows = await db.get('sam_products', `id=eq.${p.id}&select=images,image_url`);
+            const row = Array.isArray(rows) ? rows[0] : null;
+            imgs = row && Array.isArray(row.images) && row.images.length
+              ? row.images.filter(Boolean)
+              : (row && row.image_url ? [row.image_url] : []);
+            galleryCache[p.id] = imgs;
+          } catch (_) {
+            imgs = p.image_url ? [p.image_url] : [];
+          }
+        }
+        if (!imgs.length) {
+          showToast('这个商品还没有图片');
+          return;
+        }
+        galleryState.imgs = imgs;
+        galleryState.idx = 0;
+        galleryState.title = p.name;
+        renderGallery();
+        $('imgViewerMask').classList.add('show');
+      }
+
+      $('ivPrev').addEventListener('click', () => stepGallery(-1));
+      $('ivNext').addEventListener('click', () => stepGallery(1));
+      $('ivThumbs').addEventListener('click', (e) => {
+        const t = e.target.closest('[data-iv-idx]');
+        if (!t) return;
+        galleryState.idx = Number(t.dataset.ivIdx);
+        renderGallery();
+      });
+
       $('productList').addEventListener('click', (e) => {
+        const thumb = e.target.closest('[data-open-gallery]');
+        if (thumb) {
+          openGallery(thumb.dataset.openGallery);
+          return;
+        }
         const btn = e.target.closest('.step-btn');
         if (!btn) return;
         updateQty(Number(btn.dataset.id), Number(btn.dataset.delta));
